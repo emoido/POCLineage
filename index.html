@@ -8,17 +8,17 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:    #1E2740;
-  --bg2:   #253152;
+  --bg:    #24314F;
+  --bg2:   #314164;
   --text:  #F1F5F9;
-  --muted: #94A3B8;
-  --bdr:   #1E293B;
-  --src:   #4B5563;
-  --brz:   #8B7355;
-  --slv:   #1B6FC8;
-  --gld:   #E8610A;
-  --rds:   #059669;
-  --orange:#E8610A;
+  --muted: #A8B4C8;
+  --bdr:   #415372;
+  --src:   #C4CFDD;
+  --brz:   #D8B38D;
+  --slv:   #7EC0FF;
+  --gld:   #FFAE63;
+  --rds:   #63E6B0;
+  --orange:#FFAE63;
   --font:  'DM Sans','Segoe UI',system-ui,sans-serif;
 }
 
@@ -40,14 +40,14 @@ h1 span { color:var(--orange); }
 .filter-label { font-size:10px; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; margin-right:4px; }
 .btn {
   font-size:11px; font-weight:500; padding:5px 12px; border-radius:20px;
-  border:1px solid #2D3748; background:transparent; color:var(--muted);
+  border:1px solid #566885; background:transparent; color:var(--muted);
   cursor:pointer; transition:all .15s; white-space:nowrap; font-family:var(--font);
 }
-.btn:hover { border-color:#4A5568; color:var(--text); }
+.btn:hover { border-color:#AFC0D8; color:var(--text); }
 .btn.active { background:var(--orange); border-color:var(--orange); color:#fff; }
-.btn.chain-TXN.active  { background:#1B6FC8; border-color:#1B6FC8; }
+.btn.chain-TXN.active  { background:#3B82F6; border-color:#3B82F6; }
 .btn.chain-ACCT.active { background:#7C3AED; border-color:#7C3AED; }
-.btn.chain-DIM.active  { background:#059669; border-color:#059669; }
+.btn.chain-DIM.active  { background:#10B981; border-color:#10B981; }
 .btn.chain-GUAR.active { background:#E8610A; border-color:#E8610A; }
 
 .info-panel {
@@ -60,11 +60,11 @@ h1 span { color:var(--orange); }
   display:inline-block; font-size:10px; font-weight:600;
   padding:2px 8px; border-radius:20px; margin:0 3px; vertical-align:middle;
 }
-.tag-delta    { background:#0C1F3A; color:#1B6FC8; border:1px solid #1B6FC8; }
-.tag-append   { background:#052010; color:#34D399; border:1px solid #059669; }
-.tag-truncate { background:#2D1200; color:#E8610A; border:1px solid #E8610A; }
-.tag-tier     { background:#1E293B; color:#94A3B8; border:1px solid #334155; }
-.tag-rds      { background:#0A2818; color:#34D399; border:1px solid #059669; }
+.tag-delta    { background:#163A66; color:#B9DBFF; border:1px solid #7EC0FF; }
+.tag-append   { background:#123B2A; color:#B8F4DA; border:1px solid #63E6B0; }
+.tag-truncate { background:#5B2B0A; color:#FFD1A1; border:1px solid #FFAE63; }
+.tag-tier     { background:#2C3B59; color:#D1D9E6; border:1px solid #566885; }
+.tag-rds      { background:#143D2D; color:#B8F4DA; border:1px solid #63E6B0; }
 
 .legend { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
 .leg { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
@@ -74,7 +74,7 @@ h1 span { color:var(--orange); }
 .canvas-wrap { border:1px solid var(--bdr); border-radius:12px; overflow:hidden; }
 canvas { display:block; width:100%; cursor:crosshair; }
 
-.footer { margin-top:14px; display:flex; justify-content:space-between; font-size:10px; color:#475569; }
+.footer { margin-top:14px; display:flex; justify-content:space-between; font-size:10px; color:#7F91AD; }
 </style>
 </head>
 <body>
@@ -143,8 +143,8 @@ canvas { display:block; width:100%; cursor:crosshair; }
 </div>
 
 <script>
-const COL = { src:'#4B5563', brz:'#8B7355', slv:'#1B6FC8', gld:'#E8610A', rds:'#059669' };
-const BG  = { src:'#232D42', brz:'#2A2010', slv:'#0F2248', gld:'#2D1504', rds:'#0A2818' };
+const COL = { src:'#C4CFDD', brz:'#D8B38D', slv:'#7EC0FF', gld:'#FFAE63', rds:'#63E6B0' };
+const BG  = { src:'#31405E', brz:'#4A3722', slv:'#234C84', gld:'#65330F', rds:'#1D4F3C' };
 
 const EXTR = {
   Delta:           { label:'Delta',            desc:'Son checkpoint\'ten değişen kayıtlar (LAST_ACTION_DATE >= checkpoint)', cls:'tag-delta' },
@@ -154,7 +154,7 @@ const EXTR = {
 };
 
 const CHAIN_LBL = { TXN:'İşlem Zinciri', ACCT:'Hesap/Müşteri', DIM:'Boyut Tabloları', GUAR:'Garantör' };
-const CHAIN_COL = { TXN:'#1B6FC8', ACCT:'#7C3AED', DIM:'#059669', GUAR:'#E8610A' };
+const CHAIN_COL = { TXN:'#7EC0FF', ACCT:'#A78BFA', DIM:'#63E6B0', GUAR:'#FFAE63' };
 
 const NODES = [
   // Kaynak
@@ -306,13 +306,13 @@ function arrowHead(x,y,ang,col,sz=6) {
 }
 
 const ESTYLE = {
-  ext:     {col:'#4B5563', dash:[],    lw:0.9},
-  brz:     {col:'#8B7355', dash:[4,4], lw:0.9},
-  dim:     {col:'#8B7355', dash:[4,4], lw:0.7},
-  dimjoin: {col:'#059669', dash:[4,3], lw:1.1},
-  rds:     {col:'#059669', dash:[],    lw:1.1},
-  slv:     {col:'#1B6FC8', dash:[],    lw:0.9},
-  gld:     {col:'#E8610A', dash:[],    lw:2.0},
+  ext:     {col:'#D6DEE8', dash:[],    lw:1.8},
+  brz:     {col:'#E6C29D', dash:[6,4], lw:1.8},
+  dim:     {col:'#E6C29D', dash:[6,4], lw:1.5},
+  dimjoin: {col:'#7AF0C0', dash:[6,4], lw:2.0},
+  rds:     {col:'#7AF0C0', dash:[],    lw:2.2},
+  slv:     {col:'#8DCAFF', dash:[],    lw:1.8},
+  gld:     {col:'#FFB56E', dash:[],    lw:2.8},
 };
 
 function dimNode(n) { return activeFilter!=='all' && !n.ch.includes(activeFilter); }
@@ -323,7 +323,7 @@ function dimEdge(e) {
 
 function draw() {
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#1A2540'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#202E4A'; ctx.fillRect(0,0,W,H);
 
   const colW = (W-32)/5;
   const maxY = Math.max(...NODES.map(n=>n.y+(n.h||NH)));
@@ -338,9 +338,9 @@ function draw() {
     {label:'GOLD (Fact)',      col:'#E8610A'},
   ].forEach((l,i) => {
     const lx=16+i*colW, lw=colW-4;
-    ctx.fillStyle=ha(l.col,0.12); ctx.strokeStyle=ha(l.col,0.45); ctx.lineWidth=0.5;
+    ctx.fillStyle=ha(l.col,0.17); ctx.strokeStyle=ha(l.col,0.55); ctx.lineWidth=0.8;
     rrect(lx,40,lw,laneH,8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle=ha(l.col,0.90);
+    ctx.fillStyle=ha(l.col,0.98);
     ctx.font='600 9px DM Sans,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
     ctx.fillText(l.label, lx+lw/2, 55);
   });
@@ -410,12 +410,13 @@ function draw() {
     if (!f||!t) return;
     const hl = forceHL;
     const st = ESTYLE[e.type];
-    // Seçim veya filtre aktifken, ilişkili ama highlight olmayan edge'ler biraz daha soluk
+
     const baseAlpha = hl ? 1 : (selected || activeFilter!=='all')
-      ? (e.type==='dim' ? 0.35 : e.type==='dimjoin' ? 0.60 : 0.55)
-      : (e.type==='dim' ? 0.42 : e.type==='dimjoin' ? 0.72 : 0.68);
+      ? (e.type==='dim' ? 0.52 : e.type==='dimjoin' ? 0.82 : 0.78)
+      : (e.type==='dim' ? 0.62 : e.type==='dimjoin' ? 0.90 : 0.88);
+
     const alpha = baseAlpha;
-    const lw = hl ? Math.max(st.lw*2.5, 2.5) : st.lw;
+    const lw = hl ? Math.max(st.lw*2.2, 3.2) : st.lw;
 
     const x1=f.x+(f.w||NW), y1=f.y+(f.h||NH)/2;
     const x2=t.x,            y2=t.y+(t.h||NH)/2;
@@ -431,17 +432,53 @@ function draw() {
     }
 
     ctx.save();
+
+    if (hl) {
+      ctx.setLineDash([]);
+      ctx.lineJoin='round';
+      ctx.lineCap='round';
+
+      ctx.strokeStyle = ha('#FFFFFF', 0.30);
+      ctx.lineWidth = lw + 5.5;
+      ctx.shadowColor = ha(st.col, 0.95);
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(x1,y1);
+      ctx.bezierCurveTo(cp1x,cp1y, cp2x,cp2y, x2,y2);
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = ha('#FFFFFF', 0.18);
+      ctx.lineWidth = lw + 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x1,y1);
+      ctx.bezierCurveTo(cp1x,cp1y, cp2x,cp2y, x2,y2);
+      ctx.stroke();
+    }
+
     ctx.strokeStyle=ha(st.col, alpha);
     ctx.lineWidth=lw;
     ctx.setLineDash(hl ? [] : st.dash);
-    ctx.lineJoin='round'; ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(x1,y1);
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+    if (!hl) {
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.shadowColor = ha(st.col, 0.95);
+      ctx.shadowBlur = 6;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
     ctx.bezierCurveTo(cp1x,cp1y, cp2x,cp2y, x2,y2);
     ctx.stroke();
+
     const showArrow = hl || ['gld','rds','slv'].includes(e.type);
     if (showArrow) {
       ctx.setLineDash([]);
-      arrowHead(x2, y2, Math.atan2(y2-cp2y, x2-cp2x), ha(st.col, alpha), hl ? 8 : 5);
+      if (hl) {
+        arrowHead(x2, y2, Math.atan2(y2-cp2y, x2-cp2x), ha('#FFFFFF', 0.95), 10);
+      }
+      arrowHead(x2, y2, Math.atan2(y2-cp2y, x2-cp2x), ha(st.col, alpha), hl ? 8 : 6);
     }
     ctx.restore();
   }
@@ -511,7 +548,7 @@ function draw() {
     if(sameCol){cp1x=x1+64;cp1y=y1;cp2x=x2+64;cp2y=y2;}
     else{const cx=(x1+x2)/2;cp1x=cx;cp1y=y1;cp2x=cx;cp2y=y2;}
     ctx.save();
-    ctx.strokeStyle=ha(st.col,0.06); ctx.lineWidth=st.lw; ctx.setLineDash(st.dash);
+    ctx.strokeStyle=ha(st.col,0.10); ctx.lineWidth=st.lw; ctx.setLineDash(st.dash);
     ctx.beginPath(); ctx.moveTo(x1,y1);
     ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,x2,y2); ctx.stroke(); ctx.restore();
   });

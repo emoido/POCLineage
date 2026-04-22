@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paytech DLH — Uçtan Uca Veri Akış Haritası</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:    #1E2740;
+  --bg2:   #253152;
+  --text:  #F1F5F9;
+  --muted: #94A3B8;
+  --bdr:   #1E293B;
+  --src:   #4B5563;
+  --brz:   #8B7355;
+  --slv:   #1B6FC8;
+  --gld:   #E8610A;
+  --rds:   #059669;
+  --orange:#E8610A;
+  --font:  'DM Sans','Segoe UI',system-ui,sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  padding: 24px 20px 40px;
+}
+
+.header { display:flex; align-items:flex-start; margin-bottom:18px; }
+.eyebrow { font-size:10px; font-weight:600; letter-spacing:.18em; color:var(--orange); text-transform:uppercase; margin-bottom:6px; }
+h1 { font-size:clamp(18px,2.5vw,26px); font-weight:700; line-height:1.2; }
+h1 span { color:var(--orange); }
+.subtitle { font-size:12px; color:var(--muted); margin-top:4px; }
+
+.filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.filter-label { font-size:10px; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; margin-right:4px; }
+.btn {
+  font-size:11px; font-weight:500; padding:5px 12px; border-radius:20px;
+  border:1px solid #2D3748; background:transparent; color:var(--muted);
+  cursor:pointer; transition:all .15s; white-space:nowrap; font-family:var(--font);
+}
+.btn:hover { border-color:#4A5568; color:var(--text); }
+.btn.active { background:var(--orange); border-color:var(--orange); color:#fff; }
+.btn.chain-TXN.active  { background:#1B6FC8; border-color:#1B6FC8; }
+.btn.chain-ACCT.active { background:#7C3AED; border-color:#7C3AED; }
+.btn.chain-DIM.active  { background:#059669; border-color:#059669; }
+.btn.chain-GUAR.active { background:#E8610A; border-color:#E8610A; }
+
+.info-panel {
+  background:var(--bg2); border:1px solid var(--bdr); border-radius:10px;
+  padding:10px 14px; font-size:12px; color:var(--muted);
+  margin-bottom:14px; min-height:44px; line-height:1.6;
+}
+.info-panel b { color:var(--text); font-weight:600; }
+.tag {
+  display:inline-block; font-size:10px; font-weight:600;
+  padding:2px 8px; border-radius:20px; margin:0 3px; vertical-align:middle;
+}
+.tag-delta    { background:#0C1F3A; color:#1B6FC8; border:1px solid #1B6FC8; }
+.tag-append   { background:#052010; color:#34D399; border:1px solid #059669; }
+.tag-truncate { background:#2D1200; color:#E8610A; border:1px solid #E8610A; }
+.tag-tier     { background:#1E293B; color:#94A3B8; border:1px solid #334155; }
+.tag-rds      { background:#0A2818; color:#34D399; border:1px solid #059669; }
+
+.legend { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+.leg { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+.leg-sq { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+.legend-divider { width:1px; height:16px; background:var(--bdr); margin:0 2px; }
+
+.canvas-wrap { border:1px solid var(--bdr); border-radius:12px; overflow:hidden; }
+canvas { display:block; width:100%; cursor:crosshair; }
+
+.footer { margin-top:14px; display:flex; justify-content:space-between; font-size:10px; color:#475569; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="eyebrow">Valure Technology · Data Lakehouse POC</div>
+    <h1>Uçtan Uca <span>Veri Akış Haritası</span></h1>
+    <div class="subtitle">Paytech kaynak tablolarından DMFACT Shopping'e — 27 DLH tablosu + 4 RDS kaynağı</div>
+  </div>
+</div>
+
+<div class="filters">
+  <span class="filter-label">Filtre:</span>
+  <button class="btn active"     onclick="setFilter('all',this)">Tümü</button>
+  <button class="btn chain-TXN"  onclick="setFilter('TXN',this)">İşlem Zinciri</button>
+  <button class="btn chain-ACCT" onclick="setFilter('ACCT',this)">Hesap Zinciri</button>
+  <button class="btn chain-DIM"  onclick="setFilter('DIM',this)">Boyut Tabloları</button>
+  <button class="btn chain-GUAR" onclick="setFilter('GUAR',this)">Garantör Zinciri</button>
+</div>
+
+<div class="info-panel" id="info">
+  Tabloya tıklayın — bağımlılıklarını, extraction yöntemini ve hangi zincire ait olduğunu görün.
+</div>
+
+<div class="legend">
+  <div class="leg"><div class="leg-sq" style="background:#4B5563"></div>Kaynak (Paytech)</div>
+  <div class="leg"><div class="leg-sq" style="background:#8B7355"></div>Bronze</div>
+  <div class="leg"><div class="leg-sq" style="background:#1B6FC8"></div>Silver</div>
+  <div class="leg"><div class="leg-sq" style="background:#E8610A"></div>Gold</div>
+  <div class="leg"><div class="leg-sq" style="background:#059669"></div>RDS (Harici)</div>
+  <div class="legend-divider"></div>
+  <div class="leg">
+    <svg width="22" height="8" style="flex-shrink:0"><line x1="0" y1="4" x2="22" y2="4" stroke="#4B5563" stroke-width="1.5"/></svg>
+    Extraction
+  </div>
+  <div class="leg">
+    <svg width="22" height="8" style="flex-shrink:0"><line x1="0" y1="4" x2="22" y2="4" stroke="#8B7355" stroke-width="1.5" stroke-dasharray="4,3"/></svg>
+    Brz→Slv
+  </div>
+  <div class="leg">
+    <svg width="22" height="8" style="flex-shrink:0"><line x1="0" y1="4" x2="22" y2="4" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3"/></svg>
+    Dim JOIN
+  </div>
+  <div class="leg">
+    <svg width="22" height="8" style="flex-shrink:0"><line x1="0" y1="4" x2="22" y2="4" stroke="#1B6FC8" stroke-width="1.5"/></svg>
+    Slv→Slv
+  </div>
+  <div class="leg">
+    <svg width="22" height="8" style="flex-shrink:0"><line x1="0" y1="4" x2="22" y2="4" stroke="#059669" stroke-width="1.5"/></svg>
+    RDS JOIN
+  </div>
+  <div class="leg">
+    <svg width="22" height="8" style="flex-shrink:0"><line x1="0" y1="4" x2="22" y2="4" stroke="#E8610A" stroke-width="2.5"/></svg>
+    → Gold
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="c"></canvas>
+</div>
+
+<div class="footer">
+  <span>Valure Technology · 2025</span>
+  <span>Tabloya tıklayarak detay görün · Filtrelerle zincir bazlı vurgulama yapın</span>
+</div>
+
+<script>
+const COL = { src:'#4B5563', brz:'#8B7355', slv:'#1B6FC8', gld:'#E8610A', rds:'#059669' };
+const BG  = { src:'#232D42', brz:'#2A2010', slv:'#0F2248', gld:'#2D1504', rds:'#0A2818' };
+
+const EXTR = {
+  Delta:           { label:'Delta',            desc:'Son checkpoint\'ten değişen kayıtlar (LAST_ACTION_DATE >= checkpoint)', cls:'tag-delta' },
+  Delta_Append:    { label:'Delta Append',      desc:'Yalnızca yeni eklenen satırlar — güncellemeler dahil değil',           cls:'tag-append' },
+  Truncate_Insert: { label:'Truncate + Insert', desc:'Tablo tamamen silinip yeniden doldurulur',                             cls:'tag-truncate' },
+  RDS:             { label:'RDS',               desc:'Real-time servisten LEFT OUTER JOIN ile okunan harici kaynak',         cls:'tag-rds' },
+};
+
+const CHAIN_LBL = { TXN:'İşlem Zinciri', ACCT:'Hesap/Müşteri', DIM:'Boyut Tabloları', GUAR:'Garantör' };
+const CHAIN_COL = { TXN:'#1B6FC8', ACCT:'#7C3AED', DIM:'#059669', GUAR:'#E8610A' };
+
+const NODES = [
+  // Kaynak
+  {id:'T7',  label:'TABLE_7',  sub:'CDC',          tier:'src', ch:['TXN'],        extr:'Delta'},
+  {id:'T8',  label:'TABLE_8',  sub:'CDC',          tier:'src', ch:['ACCT'],       extr:'Delta'},
+  {id:'T9',  label:'TABLE_9',  sub:'CDC',          tier:'src', ch:['ACCT'],       extr:'Delta_Append'},
+  {id:'T10', label:'TABLE_10', sub:'Truncate',     tier:'src', ch:['ACCT'],       extr:'Truncate_Insert'},
+  {id:'T11', label:'TABLE_11', sub:'Truncate',     tier:'src', ch:['DIM'],        extr:'Truncate_Insert'},
+  {id:'T12', label:'TABLE_12', sub:'CDC',          tier:'src', ch:['DIM'],        extr:'Delta'},
+  {id:'T27', label:'TABLE_27', sub:'Truncate',     tier:'src', ch:['DIM'],        extr:'Truncate_Insert'},
+  {id:'T28', label:'TABLE_28', sub:'Truncate',     tier:'src', ch:['GUAR'],       extr:'Truncate_Insert'},
+  // Bronze
+  {id:'B1',  label:'TABLE_1',  sub:'Delta Extr.',  tier:'brz', ch:['TXN'],        extr:'Delta'},
+  {id:'B2',  label:'TABLE_2',  sub:'Delta Extr.',  tier:'brz', ch:['ACCT'],       extr:'Delta'},
+  {id:'B3',  label:'TABLE_3',  sub:'Delta Append', tier:'brz', ch:['ACCT'],       extr:'Delta_Append'},
+  {id:'B4',  label:'TABLE_4',  sub:'Trunc. Ins.',  tier:'brz', ch:['ACCT'],       extr:'Truncate_Insert'},
+  {id:'B5',  label:'TABLE_5',  sub:'Trunc. Ins.',  tier:'brz', ch:['DIM'],        extr:'Truncate_Insert'},
+  {id:'B6',  label:'TABLE_6',  sub:'Delta Extr.',  tier:'brz', ch:['DIM'],        extr:'Delta'},
+  {id:'B21', label:'TABLE_21', sub:'Trunc. Ins.',  tier:'brz', ch:['DIM'],        extr:'Truncate_Insert'},
+  {id:'B23', label:'TABLE_23', sub:'3rd Party',    tier:'brz', ch:['ACCT'],       extr:'Truncate_Insert'},
+  {id:'B25', label:'TABLE_25', sub:'Trunc. Ins.',  tier:'brz', ch:['GUAR'],       extr:'Truncate_Insert'},
+  // Silver
+  {id:'S13', label:'TABLE_13', sub:'DCB Shopping TXN',  tier:'slv', ch:['TXN','ACCT','DIM'], extr:null},
+  {id:'S16', label:'TABLE_16', sub:'MSISDN History',    tier:'slv', ch:['ACCT','TXN'], extr:null},
+  {id:'S17', label:'TABLE_17', sub:'3rd Party Account', tier:'slv', ch:['ACCT'],       extr:null},
+  {id:'S14', label:'TABLE_14', sub:'Account Snapshot',  tier:'slv', ch:['ACCT'],       extr:null},
+  {id:'S24', label:'TABLE_24', sub:'Account SCD',       tier:'slv', ch:['ACCT'],       extr:null},
+  {id:'S15', label:'TABLE_15', sub:'Guarantor Detail',  tier:'slv', ch:['GUAR'],       extr:null},
+  {id:'S18', label:'TABLE_18', sub:'Request Channel TP',tier:'slv', ch:['DIM','TXN'],  extr:null},
+  {id:'S20', label:'TABLE_20', sub:'Channel TP',        tier:'slv', ch:['DIM','TXN'],  extr:null},
+  {id:'S26', label:'TABLE_26', sub:'Approval TXN TP',   tier:'slv', ch:['DIM','TXN'],  extr:null},
+  // RDS — harici real-time kaynaklar
+  {id:'R1', label:'DCB_SUBSCRIBER\nACCOUNT', sub:'RDS · Subscriber lookup',  tier:'rds', ch:['TXN'],  extr:'RDS'},
+  {id:'R2', label:'DCB_GUARANTOR\nSUM',      sub:'RDS · Guarantor ödeme',    tier:'rds', ch:['GUAR'], extr:'RDS'},
+  {id:'R3', label:'PRS_SERVICE',             sub:'RDS · Servis fee flag',    tier:'rds', ch:['TXN'],  extr:'RDS'},
+  {id:'R4', label:'DCB_VARIANT\nCOMMISSION', sub:'RDS · Komisyon oranı',    tier:'rds', ch:['TXN'],  extr:'RDS'},
+  // Gold
+  {id:'G22', label:'TABLE_22', sub:'DMFACT Shopping', tier:'gld', ch:['TXN','ACCT','GUAR','DIM'], extr:null, isGold:true},
+];
+
+const EDGES = [
+  // Extraction: Kaynak → Bronze
+  {f:'T7', t:'B1', type:'ext'},{f:'T8', t:'B2', type:'ext'},{f:'T9', t:'B3', type:'ext'},
+  {f:'T10',t:'B4', type:'ext'},{f:'T11',t:'B5', type:'ext'},{f:'T12',t:'B6', type:'ext'},
+  {f:'T27',t:'B21',type:'ext'},{f:'T9', t:'B23',type:'ext'},{f:'T28',t:'B25',type:'ext'},
+  // Bronze → Silver (ana veri akışı)
+  {f:'B1', t:'S13',type:'brz'},{f:'B2', t:'S16',type:'brz'},{f:'B3', t:'S24',type:'brz'},
+  {f:'B4', t:'S24',type:'brz'},{f:'B23',t:'S17',type:'brz'},{f:'B25',t:'S15',type:'brz'},
+  // Bronze → Silver dim tablo doldurma (kesik çizgi)
+  {f:'B5', t:'S18',type:'dim'},{f:'B5', t:'S20',type:'dim'},{f:'B5', t:'S26',type:'dim'},
+  {f:'B6', t:'S18',type:'dim'},{f:'B6', t:'S20',type:'dim'},{f:'B6',t:'S26',type:'dim'},
+  {f:'B21',t:'S20',type:'dim'},
+  {f:'B1', t:'S18',type:'dim',ch:['DIM']},{f:'B1', t:'S20',type:'dim',ch:['DIM']},{f:'B1',t:'S26',type:'dim',ch:['DIM']},
+  // Silver → Silver
+  {f:'S24',t:'S14',type:'slv'},{f:'S14',t:'S16',type:'slv'},
+  {f:'S16',t:'S13',type:'slv'},{f:'S16',t:'S17',type:'slv'},
+  // ✅ DÜZELTME: Dim Silver tabloları → TABLE_13 LEFT OUTER JOIN
+  {f:'S18',t:'S13',type:'dimjoin'},
+  {f:'S20',t:'S13',type:'dimjoin'},
+  {f:'S26',t:'S13',type:'dimjoin'},
+  // ✅ DÜZELTME: RDS harici kaynaklar
+  {f:'R1', t:'S13',type:'rds'},
+  {f:'R2', t:'G22',type:'rds'},
+  {f:'R3', t:'G22',type:'rds'},
+  {f:'R4', t:'G22',type:'rds'},
+  // Silver → Gold
+  {f:'S13',t:'G22',type:'gld'},
+  {f:'S15',t:'G22',type:'gld'},
+];
+
+const NM = {};
+NODES.forEach(n => NM[n.id] = n);
+
+const NW = 100, NH = 40, GAP_Y = 8;
+
+function layout(W) {
+  const colW = (W - 32) / 5;
+
+  // Kolon 0: Kaynak
+  NODES.filter(n=>n.tier==='src').forEach((n,i) => {
+    n.w=NW; n.h=NH;
+    n.x = 16 + 0*colW + (colW-NW)/2;
+    n.y = 64 + i*(NH+GAP_Y);
+  });
+  // Kolon 1: Bronze
+  NODES.filter(n=>n.tier==='brz').forEach((n,i) => {
+    n.w=NW; n.h=NH;
+    n.x = 16 + 1*colW + (colW-NW)/2;
+    n.y = 64 + i*(NH+GAP_Y);
+  });
+  // Kolon 2: Silver (belirli sırada)
+  ['S13','S16','S17','S14','S24','S15','S18','S20','S26'].forEach((id,i) => {
+    const n = NM[id];
+    n.w=NW; n.h=NH;
+    n.x = 16 + 2*colW + (colW-NW)/2;
+    n.y = 64 + i*(NH+GAP_Y);
+  });
+  // Kolon 3: RDS — TABLE_13 hizasından başlayarak
+  const rdsStartY = NM['S13'].y;
+  ['R1','R2','R3','R4'].forEach((id,i) => {
+    const n = NM[id];
+    n.w=NW; n.h=NH;
+    n.x = 16 + 3*colW + (colW-NW)/2;
+    n.y = rdsStartY + i*(NH + GAP_Y*2.5);
+  });
+  // Kolon 4: Gold — S13 ile S15 arası
+  const g = NM['G22'];
+  g.w=NW; g.h=NH*2+GAP_Y;
+  g.x = 16 + 4*colW + (colW-g.w)/2;
+  g.y = (NM['S13'].y + NM['S15'].y + NH) / 2 - g.h/2;
+}
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W=0, H=0, DPR=window.devicePixelRatio||1;
+let activeFilter='all', selected=null;
+
+function resize() {
+  W = canvas.parentElement.clientWidth;
+  layout(W);
+  H = Math.max(...NODES.map(n=>n.y+(n.h||NH))) + 52;
+  canvas.width  = W*DPR;
+  canvas.height = H*DPR;
+  canvas.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  draw();
+}
+
+function ha(hex, a) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function rrect(x,y,w,h,r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+
+function arrowHead(x,y,ang,col,sz=6) {
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(ang);
+  ctx.fillStyle=col;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-sz,-sz/2); ctx.lineTo(-sz,sz/2);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+const ESTYLE = {
+  ext:     {col:'#4B5563', dash:[],    lw:0.9},
+  brz:     {col:'#8B7355', dash:[4,4], lw:0.9},
+  dim:     {col:'#8B7355', dash:[4,4], lw:0.7},
+  dimjoin: {col:'#059669', dash:[4,3], lw:1.1},
+  rds:     {col:'#059669', dash:[],    lw:1.1},
+  slv:     {col:'#1B6FC8', dash:[],    lw:0.9},
+  gld:     {col:'#E8610A', dash:[],    lw:2.0},
+};
+
+function dimNode(n) { return activeFilter!=='all' && !n.ch.includes(activeFilter); }
+function dimEdge(e) {
+  if (activeFilter==='all') return false;
+  return !NM[e.f].ch.includes(activeFilter) || !NM[e.t].ch.includes(activeFilter);
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#1A2540'; ctx.fillRect(0,0,W,H);
+
+  const colW = (W-32)/5;
+  const maxY = Math.max(...NODES.map(n=>n.y+(n.h||NH)));
+  const laneH = maxY - 40 + 28;
+
+  // Lane arka planları
+  [
+    {label:'KAYNAK (Paytech)', col:'#4B5563'},
+    {label:'BRONZE (Ham)',     col:'#8B7355'},
+    {label:'SILVER (Transform)',col:'#1B6FC8'},
+    {label:'RDS (Harici)',     col:'#059669'},
+    {label:'GOLD (Fact)',      col:'#E8610A'},
+  ].forEach((l,i) => {
+    const lx=16+i*colW, lw=colW-4;
+    ctx.fillStyle=ha(l.col,0.12); ctx.strokeStyle=ha(l.col,0.45); ctx.lineWidth=0.5;
+    rrect(lx,40,lw,laneH,8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=ha(l.col,0.90);
+    ctx.font='600 9px DM Sans,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillText(l.label, lx+lw/2, 55);
+  });
+
+  // Bağlı node'ları hesapla — chain intersection kontrolü ile multi-hop BFS
+  const relatedNodes = new Set();
+  const relatedEdges = new Set();
+
+  if (selected) {
+    const selNode = NM[selected];
+    if (selNode) {
+      relatedNodes.add(selected);
+
+      // Her frontier öğesi: { id, activeChains }
+      // activeChains: bu node'a hangi chain bağlamında ulaştık
+      const intersection = (a, b) => a.filter(x => b.includes(x));
+
+      // Downstream BFS (seçiliden ileriye)
+      let frontier = [{ id: selected, chains: selNode.ch }];
+      while (frontier.length) {
+        const next = [];
+        frontier.forEach(({ id, chains }) => {
+          EDGES.forEach(e => {
+            if (e.f !== id) return;
+            const toNode = NM[e.t];
+            if (!toNode) return;
+            const common = intersection(chains, e.ch || toNode.ch);
+            if (common.length === 0) return; // farklı zincir — geçme
+            const edgeKey = e.f+'->'+e.t;
+            relatedEdges.add(edgeKey);
+            if (!relatedNodes.has(e.t)) {
+              relatedNodes.add(e.t);
+              next.push({ id: e.t, chains: common });
+            }
+          });
+        });
+        frontier = next;
+      }
+
+      // Upstream BFS (seçiliye besleyen kaynaklar)
+      frontier = [{ id: selected, chains: selNode.ch }];
+      while (frontier.length) {
+        const next = [];
+        frontier.forEach(({ id, chains }) => {
+          EDGES.forEach(e => {
+            if (e.t !== id) return;
+            const fromNode = NM[e.f];
+            if (!fromNode) return;
+            const common = intersection(chains, e.ch || fromNode.ch);
+            if (common.length === 0) return; // farklı zincir — geçme
+            const edgeKey = e.f+'->'+e.t;
+            relatedEdges.add(edgeKey);
+            if (!relatedNodes.has(e.f)) {
+              relatedNodes.add(e.f);
+              next.push({ id: e.f, chains: common });
+            }
+          });
+        });
+        frontier = next;
+      }
+    }
+  }
+
+  // Edge çizim yardımcısı
+  function drawEdge(e, forceHL) {
+    const f=NM[e.f], t=NM[e.t];
+    if (!f||!t) return;
+    const hl = forceHL;
+    const st = ESTYLE[e.type];
+    // Seçim veya filtre aktifken, ilişkili ama highlight olmayan edge'ler biraz daha soluk
+    const baseAlpha = hl ? 1 : (selected || activeFilter!=='all')
+      ? (e.type==='dim' ? 0.35 : e.type==='dimjoin' ? 0.60 : 0.55)
+      : (e.type==='dim' ? 0.42 : e.type==='dimjoin' ? 0.72 : 0.68);
+    const alpha = baseAlpha;
+    const lw = hl ? Math.max(st.lw*2.5, 2.5) : st.lw;
+
+    const x1=f.x+(f.w||NW), y1=f.y+(f.h||NH)/2;
+    const x2=t.x,            y2=t.y+(t.h||NH)/2;
+
+    const sameCol = Math.abs(x1-x2) < 20;
+    let cp1x, cp1y, cp2x, cp2y;
+    if (sameCol) {
+      const bulge = 64;
+      cp1x=x1+bulge; cp1y=y1; cp2x=x2+bulge; cp2y=y2;
+    } else {
+      const cpx=(x1+x2)/2;
+      cp1x=cpx; cp1y=y1; cp2x=cpx; cp2y=y2;
+    }
+
+    ctx.save();
+    ctx.strokeStyle=ha(st.col, alpha);
+    ctx.lineWidth=lw;
+    ctx.setLineDash(hl ? [] : st.dash);
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x1,y1);
+    ctx.bezierCurveTo(cp1x,cp1y, cp2x,cp2y, x2,y2);
+    ctx.stroke();
+    const showArrow = hl || ['gld','rds','slv'].includes(e.type);
+    if (showArrow) {
+      ctx.setLineDash([]);
+      arrowHead(x2, y2, Math.atan2(y2-cp2y, x2-cp2x), ha(st.col, alpha), hl ? 8 : 5);
+    }
+    ctx.restore();
+  }
+
+  // Node çizim yardımcısı
+  function drawNode(n, alphaOverride) {
+    const sel = n.id===selected;
+    const nw=n.w||NW, nh=n.h||NH;
+    const col=COL[n.tier];
+    const alpha = alphaOverride !== undefined ? alphaOverride : 1;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle=BG[n.tier]; ctx.strokeStyle=sel?'#FFFFFF':col; ctx.lineWidth=sel?2:0.8;
+    rrect(n.x,n.y,nw,nh,6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=col; ctx.globalAlpha=alpha*0.55;
+    rrect(n.x,n.y,nw,3,3); ctx.fill();
+    ctx.globalAlpha=alpha;
+    const lines=n.label.split('\n');
+    ctx.fillStyle=n.isGold?col:'#F1F5F9';
+    ctx.font=`600 ${n.isGold?11:10}px DM Sans,sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    if (lines.length>1) {
+      const lh=12, total=lines.length*lh;
+      const sy=n.y+nh/2-total/2+(n.sub?-4:0);
+      lines.forEach((ln,li)=>ctx.fillText(ln,n.x+nw/2,sy+li*lh+6));
+    } else {
+      ctx.fillText(n.label,n.x+nw/2,n.y+nh/2-(n.sub?6:0));
+    }
+    if (n.sub) {
+      ctx.fillStyle=ha(col,0.75);
+      ctx.font='400 8px DM Sans,sans-serif';
+      ctx.fillText(n.sub,n.x+nw/2,n.y+nh-7);
+    }
+    ctx.restore();
+  }
+
+  // Hangi node'lar ve edge'ler "aktif" — filtre VEYA tablo seçimine göre
+  // activeNodes: filtre+seçim kombinasyonunda görünür olacaklar
+  // hlEdges: kalın+üstte çizilecek oklar (sadece tablo seçiminde)
+
+  function nodeVisible(n) {
+    if (activeFilter !== 'all' && !n.ch.includes(activeFilter)) return false;
+    if (selected && !relatedNodes.has(n.id)) return false;
+    return true;
+  }
+  function edgeVisible(e) {
+    const f=NM[e.f], t=NM[e.t];
+    if (!f||!t) return false;
+    // Filtre kontrolü
+    if (activeFilter !== 'all' && (!f.ch.includes(activeFilter)||!t.ch.includes(activeFilter))) return false;
+    // Seçim varsa — sadece BFS'in bulduğu chain-uyumlu edge'ler görünür
+    if (selected && !relatedEdges.has(e.f+'->'+e.t)) return false;
+    return true;
+  }
+  function edgeHighlighted(e) {
+    return !!selected && (e.f===selected||e.t===selected);
+  }
+
+  // KATMAN 1: Tüm dimmed edge'ler (çok soluk) — görünür olmayanlar
+  EDGES.forEach(e => {
+    if (edgeVisible(e)) return; // görünür olanları atla, sonra çizeceğiz
+    const f=NM[e.f], t=NM[e.t]; if(!f||!t) return;
+    const st=ESTYLE[e.type];
+    const x1=f.x+(f.w||NW), y1=f.y+(f.h||NH)/2, x2=t.x, y2=t.y+(t.h||NH)/2;
+    const sameCol=Math.abs(x1-x2)<20;
+    let cp1x,cp1y,cp2x,cp2y;
+    if(sameCol){cp1x=x1+64;cp1y=y1;cp2x=x2+64;cp2y=y2;}
+    else{const cx=(x1+x2)/2;cp1x=cx;cp1y=y1;cp2x=cx;cp2y=y2;}
+    ctx.save();
+    ctx.strokeStyle=ha(st.col,0.06); ctx.lineWidth=st.lw; ctx.setLineDash(st.dash);
+    ctx.beginPath(); ctx.moveTo(x1,y1);
+    ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,x2,y2); ctx.stroke(); ctx.restore();
+  });
+
+  // KATMAN 2: Tüm dimmed node'lar (çok soluk)
+  NODES.forEach(n => { if (!nodeVisible(n)) drawNode(n, 0.08); });
+
+  // KATMAN 3: Görünür + highlight OLMAYAN edge'ler — normal opaklıkta
+  EDGES.forEach(e => {
+    if (!edgeVisible(e)) return;
+    if (edgeHighlighted(e)) return; // sonra üstte çizilecek
+    drawEdge(e, false);
+  });
+
+  // KATMAN 4: Görünür node'lar (seçili hariç)
+  NODES.forEach(n => {
+    if (!nodeVisible(n)) return;
+    if (n.id===selected) return; // en üstte çizilecek
+    drawNode(n, 1);
+  });
+
+  // KATMAN 5: Highlight edge'ler — tüm node'ların ÜSTÜNDE
+  EDGES.forEach(e => {
+    if (edgeHighlighted(e)) drawEdge(e, true);
+  });
+
+  // KATMAN 6: Seçili node — en üstte
+  if (selected && NM[selected]) drawNode(NM[selected], 1);
+
+  // Alt katman etiketleri
+  ['Ingestion Layer','','DLH Core','','Presentation'].forEach((lbl,i) => {
+    if (!lbl) return;
+    const colW2=(W-32)/5, lx=16+i*colW2, lw=colW2-4;
+    const col=['#4B5563','','#1B6FC8','','#E8610A'][i];
+    ctx.fillStyle=ha(col,0.45);
+    ctx.font='500 9px DM Sans,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillText(lbl, lx+lw/2, H-10);
+  });
+}
+
+// Info paneli
+function showInfo(n) {
+  const tierN={src:'Kaynak (Paytech)',brz:'Bronze',slv:'Silver',gld:'Gold',rds:'RDS (Harici)'};
+  const deps = EDGES.filter(e=>e.t===n.id).map(e=>NM[e.f]?.label.replace('\n',' ')||e.f);
+  const tgts = EDGES.filter(e=>e.f===n.id).map(e=>NM[e.t]?.label.replace('\n',' ')||e.t);
+  const chains = n.ch.map(c=>`<span style="color:${CHAIN_COL[c]}">${CHAIN_LBL[c]}</span>`).join(', ');
+
+  let html = `<b>${n.label.replace('\n',' ')}</b> <span class="tag tag-tier">${tierN[n.tier]}</span>`;
+  if (n.sub) html += ` — ${n.sub}`;
+  if (n.extr && EXTR[n.extr]) {
+    const ex=EXTR[n.extr];
+    html += `<br><span class="tag ${ex.cls}">${ex.label}</span> <span style="color:#64748B">${ex.desc}</span>`;
+  }
+  // Edge type labels for selected node
+  const inEdges  = EDGES.filter(e=>e.t===n.id);
+  const outEdges = EDGES.filter(e=>e.f===n.id);
+  const typeLabel = {ext:'Extraction',brz:'Bronze→Silver',dim:'Dim doldurma',dimjoin:'Dim JOIN',slv:'Silver→Silver',rds:'RDS JOIN',gld:'→ Gold'};
+  if (inEdges.length) {
+    const groups = {};
+    inEdges.forEach(e => { const lbl=typeLabel[e.type]||e.type; if(!groups[lbl]) groups[lbl]=[]; groups[lbl].push(NM[e.f]?.label.replace('\n',' ')||e.f); });
+    html += '<br>';
+    Object.entries(groups).forEach(([lbl,tbls]) => {
+      html += `<span style="color:#64748B">${lbl}:</span> <b>${tbls.join(', ')}</b> &nbsp;`;
+    });
+  }
+  if (outEdges.length) {
+    const groups = {};
+    outEdges.forEach(e => { const lbl=typeLabel[e.type]||e.type; if(!groups[lbl]) groups[lbl]=[]; groups[lbl].push(NM[e.t]?.label.replace('\n',' ')||e.t); });
+    html += '<br>';
+    Object.entries(groups).forEach(([lbl,tbls]) => {
+      html += `<span style="color:#64748B">→ ${lbl}:</span> <b>${tbls.join(', ')}</b> &nbsp;`;
+    });
+  }
+  html += `<br><span style="color:#64748B">Zincirleri:</span> ${chains}`;
+
+  const p=document.getElementById('info');
+  p.innerHTML=html;
+}
+
+canvas.addEventListener('click', ev => {
+  const r=canvas.getBoundingClientRect();
+  const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height);
+  let hit=null;
+  NODES.forEach(n => {
+    const nw=n.w||NW, nh=n.h||NH;
+    if (mx>=n.x&&mx<=n.x+nw&&my>=n.y&&my<=n.y+nh) hit=n;
+  });
+  selected = hit ? hit.id : null;
+  if (hit) { showInfo(hit); }
+  else { document.getElementById('info').innerHTML='Tabloya tıklayın — bağımlılıklarını, extraction yöntemini ve hangi zincire ait olduğunu görün.'; }
+  draw();
+});
+
+canvas.addEventListener('mousemove', ev => {
+  const r=canvas.getBoundingClientRect();
+  const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height);
+  canvas.style.cursor = NODES.some(n=>{
+    const nw=n.w||NW, nh=n.h||NH;
+    return mx>=n.x&&mx<=n.x+nw&&my>=n.y&&my<=n.y+nh;
+  }) ? 'pointer' : 'crosshair';
+});
+
+function setFilter(f, btn) {
+  activeFilter=f; selected=null;
+  document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const lbl={all:'Tümü',TXN:'İşlem Zinciri',ACCT:'Hesap/Müşteri Zinciri',DIM:'Boyut Tabloları',GUAR:'Garantör Zinciri'};
+  document.getElementById('info').innerHTML = f==='all'
+    ? 'Tabloya tıklayın — bağımlılıklarını, extraction yöntemini ve hangi zincire ait olduğunu görün.'
+    : `<b>${lbl[f]}</b> vurgulandı. Detay için tabloya tıklayın.`;
+  draw();
+}
+
+let _lw=0;
+window.addEventListener('resize',()=>{
+  const cw=canvas.parentElement.clientWidth;
+  if (Math.abs(cw-_lw)>4){ _lw=cw; ctx.setTransform(1,0,0,1,0,0); resize(); }
+});
+
+resize();
+</script>
+</body>
+</html>
